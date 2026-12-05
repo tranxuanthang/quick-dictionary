@@ -57,6 +57,30 @@
                     </div>
                 </div>
                 <div class="part">
+                    <div id="moreActionDesc" class="title">"Show more" button:</div>
+                    <div class="options">
+                        <div class="subpart">
+                            <select id="moreAction">
+                                <option value="inline" id="moreActionInline">Expand in the popup</option>
+                                <option value="sidebar" id="moreActionSidebar">Open the sidebar</option>
+                                <option value="tab" id="moreActionTab">Open in a new tab</option>
+                            </select>
+                        </div>
+                        <div class="subpart">
+                            <label>
+                                <input type="checkbox" id="followForms">
+                                <span id="followFormsDesc">Open the base word directly for inflected forms (plural, conjugated form...)</span>
+                            </label>
+                        </div>
+                        <div class="subpart">
+                            <label>
+                                <input type="checkbox" id="showLangTabs">
+                                <span id="showLangTabsDesc">Show tabs for the other languages of the word (French / English...)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="part">
                     <div id="appearanceScaleDesc" class="title">Appearance Scale:</div>
                     <div class="options">
                         <div class="subpart">
@@ -69,17 +93,17 @@
                         </div>
                         <div class="subpart">
                             <label>
-                                <span id="popupWidthDesc">Quick Popup Width:</span> <span style="font-size: x-small;  color: gray;">(<span class="defaultText">default</span> 360)</span>
+                                <span id="popupWidthDesc">Quick Popup Width:</span> <span style="font-size: x-small;  color: gray;">(<span class="defaultText">default</span> 480)</span>
                                 <div>
-                                    <input type="number" id="popupWidth" name="popupWidth" min="1" max="1024" step="1" value="360">px
+                                    <input type="number" id="popupWidth" name="popupWidth" min="200" max="1600" step="1" value="480">px
                                 </div>
                             </label>
                         </div>
                         <div class="subpart">
                             <label>
-                                <span id="popupHeightDesc">Quick Popup Height:</span> <span style="font-size: x-small;  color: gray;">(<span class="defaultText">default</span> 240)</span>
+                                <span id="popupHeightDesc">Quick Popup Height:</span> <span style="font-size: x-small;  color: gray;">(<span class="defaultText">default</span> 520)</span>
                                 <div>
-                                    <input type="number" id="popupHeight" name="popupHeight" min="1" max="768" step="1" value="240">px
+                                    <input type="number" id="popupHeight" name="popupHeight" min="120" max="1200" step="1" value="520">px
                                 </div>
                             </label>
                         </div>

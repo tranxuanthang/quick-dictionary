@@ -11,7 +11,10 @@ function saveOptions (event) {
 			quickButton: document.querySelector("input[name=\"quickButton\"]:checked").value,
 			appearanceScale: document.querySelector("#appearanceScale").value,
 			popupWidth: document.querySelector("#popupWidth").value,
-			popupHeight: document.querySelector("#popupHeight").value
+			popupHeight: document.querySelector("#popupHeight").value,
+			moreAction: document.querySelector("#moreAction").value,
+			followForms: document.querySelector("#followForms").checked,
+			showLangTabs: document.querySelector("#showLangTabs").checked
 		});
 		document.getElementById("error").textContent = "";
 		document.getElementById("note").textContent = browser.i18n.getMessage("config_success");
@@ -39,6 +42,10 @@ async function restoreOptions() {
 
 	document.querySelector("#popupWidth").value = savedData.popupWidth;
 	document.querySelector("#popupHeight").value = savedData.popupHeight;
+
+	document.querySelector("#moreAction").value = savedData.moreAction;
+	document.querySelector("#followForms").checked = savedData.followForms;
+	document.querySelector("#showLangTabs").checked = savedData.showLangTabs;
 
 	if (savedData.quickButton == true) {
 		document.getElementById("quickButtonYes").checked = savedData.quickButton;

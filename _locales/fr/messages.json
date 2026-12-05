@@ -1,0 +1,131 @@
+{
+	"ext_name": {
+		"message": "Quick Dictionary"
+	},
+	"ext_desc": {
+		"message": "Traduisez ou définissez rapidement n'importe quel texte sélectionné sur une page web grâce au Wiktionnaire."
+	},
+	"popup_input_placeholder": {
+		"message": "Saisissez un mot..."
+	},
+	"popup_input_submit": {
+		"message": "Rechercher"
+	},
+	"popup_config_link": {
+		"message": "Options"
+	},
+	"popup_no_selected_text": {
+		"message": "Sélectionnez un mot puis rouvrez ce panneau."
+	},
+	"popup_wiktionary_not_found": {
+		"message": "Le texte recherché est introuvable dans le Wiktionnaire !"
+	},
+	"popup_error_unknown": {
+		"message": "Erreur : erreur inconnue."
+	},
+	"popup_error_unavailable": {
+		"message": "Erreur : la recherche n'est pas disponible pour le moment."
+	},
+	"popup_error_text_too_short": {
+		"message": "Erreur : le texte sélectionné est trop court."
+	},
+	"popup_error_text_too_long": {
+		"message": "Erreur : le texte sélectionné est trop long."
+	},
+	"popup_getting_result": {
+		"message": "Recherche en cours..."
+	},
+	"popup_more_information": {
+		"message": "Plus d'informations sur "
+	},
+	"config_quickButton_desc": {
+		"message": "Afficher le bouton rapide juste au-dessus du texte sélectionné."
+	},
+	"config_wiktionary_language_desc": {
+		"message": "Langue du Wiktionnaire (2 lettres, ex. : fr, en, vi, ja...) :"
+	},
+	"config_wiktionary_language_1": {
+		"message": "Langue n°1 (obligatoire) :"
+	},
+	"config_wiktionary_language_2": {
+		"message": "Langue n°2 (facultative) :"
+	},
+	"config_submit": {
+		"message": "Enregistrer"
+	},
+	"config_goback": {
+		"message": "Retour"
+	},
+	"config_yes": {
+		"message": "Oui"
+	},
+	"config_no": {
+		"message": "Non"
+	},
+	"config_success": {
+		"message": "Enregistré (rechargez les onglets déjà ouverts)."
+	},
+	"config_error_1": {
+		"message": "La langue n°1 ne peut pas être vide."
+	},
+	"config_error_2": {
+		"message": "Les deux langues ne peuvent pas être identiques."
+	},
+	"popup_nothing_here": {
+		"message": "Rien ici pour le moment ʕ•ᴥ•ʔ"
+	},
+	"config_title": {
+		"message": "Configuration"
+	},
+	"translate": {
+		"message": "Traduire"
+	},
+	"config_appearance_scale_desc": {
+		"message": "Taille de l'affichage :"
+	},
+	"config_global_size_desc": {
+		"message": "Taille globale :"
+	},
+	"config_popup_width_desc": {
+		"message": "Largeur de la fenêtre rapide :"
+	},
+	"config_popup_height_desc": {
+		"message": "Hauteur maximale de la fenêtre rapide :"
+	},
+	"popup_more": {
+		"message": "Voir plus"
+	},
+	"popup_less": {
+		"message": "Voir moins"
+	},
+	"popup_open_sidebar": {
+		"message": "Ouvrir l'entrée complète dans le panneau latéral"
+	},
+	"popup_open_tab": {
+		"message": "Ouvrir l'entrée complète dans un onglet"
+	},
+	"popup_redirected_from": {
+		"message": "Forme de base affichée. Recherché :"
+	},
+	"config_more_action_desc": {
+		"message": "Bouton « Voir plus » de la fenêtre rapide :"
+	},
+	"config_more_inline": {
+		"message": "Déplier dans la fenêtre"
+	},
+	"config_more_sidebar": {
+		"message": "Ouvrir le panneau latéral"
+	},
+	"config_more_tab": {
+		"message": "Ouvrir dans un nouvel onglet"
+	},
+	"config_follow_forms": {
+		"message": "Ouvrir directement le mot de base pour les formes fléchies (pluriel, forme conjuguée...)"
+	},
+	"popup_several_bases": {
+		"message": "Plusieurs mots de base pour"
+	},
+	"config_show_lang_tabs": {
+		"message": "Afficher les onglets des autres langues du mot (Français / Anglais...)"
+	}
+}

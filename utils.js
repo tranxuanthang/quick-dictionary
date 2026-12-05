@@ -20,7 +20,10 @@ export async function getSavedData() {
 		secoLang,
 		quickButton: true,
 		appearanceScale: 62.5,
-		popupWidth: 360,
-		popupHeight: 240
+		popupWidth: 480,
+		popupHeight: 520,
+		moreAction: "inline", // "inline" | "sidebar" | "tab"
+		followForms: true, // ouvrir directement le mot de base pour « pluriel de… », « participe de… »
+		showLangTabs: false // onglets des autres langues du mot (Français / Anglais…)
 	});
 }

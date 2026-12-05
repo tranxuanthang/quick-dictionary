@@ -1,161 +1,197 @@
 "use strict";
 
-function getMouseCoords(event) {
-	var eventDoc, doc, body;
+const QD_MARGIN = 12; // distance minimale entre la fenêtre et le bord de l'écran
+const QD_GAP = 8; // distance entre le texte sélectionné et la fenêtre
 
-	event = event || window.event; // IE-ism
+let qdPopup = null; // { wrapper, iframe, maxHeight }
+let qdLastAnchor = null; // dernière position connue de la sélection (coordonnées de la fenêtre)
 
-	// If pageX/Y aren't available and clientX/Y are,
-	// calculate pageX/Y - logic taken from jQuery.
-	// (This is to support old IE)
-	if (event.pageX == null && event.clientX != null) {
-		eventDoc = (event.target && event.target.ownerDocument) || document;
-		doc = eventDoc.documentElement;
-		body = eventDoc.body;
-
-		event.pageX = event.clientX +
-			(doc && doc.scrollLeft || body && body.scrollLeft || 0) -
-			(doc && doc.clientLeft || body && body.clientLeft || 0);
-		event.pageY = event.clientY +
-			(doc && doc.scrollTop || body && body.scrollTop || 0) -
-			(doc && doc.clientTop || body && body.clientTop || 0);
-	}
-	return { x: event.pageX, y: event.pageY };
-	// Use event.pageX / event.pageY here
+function getPageLangHint() {
+	return (document.documentElement.lang || "").slice(0, 2).toLowerCase();
 }
 
-function showQuickButton(x, y, display = true) {
-	let txtSel = getSelection().toString();
+function rectToAnchor(rect) {
+	return { left: rect.left, top: rect.top, bottom: rect.bottom };
+}
 
-	let quickButton = document.getElementById("qdExt_quickButton");
+// Position de la sélection dans la fenêtre ; à défaut, la dernière connue
+function getAnchor() {
+	const sel = getSelection();
+	if (sel && sel.rangeCount > 0) {
+		const rect = sel.getRangeAt(0).getBoundingClientRect();
+		if (rect.width || rect.height) return rectToAnchor(rect);
+	}
+	if (qdLastAnchor) return qdLastAnchor;
+	return { left: window.innerWidth / 2, top: window.innerHeight / 3, bottom: window.innerHeight / 3 };
+}
+
+function showQuickButton(pageX, pageY, clientX, clientY, display = true) {
+	const txtSel = getSelection().toString();
+	const quickButton = document.getElementById("qdExt_quickButton");
+	if (!quickButton) return;
+
 	if (!txtSel || txtSel == "") {
-		if (quickButton) {
-			quickButton.setAttribute("style", "display: none;");
-		}
-	} else {
-		if (display == true) {
-			quickButton.setAttribute("style", `top: ${y - 48}px; left: ${x - 8}px; background-image: url(${browser.extension.getURL("/img/icon.png")});`);
-		} else {
-			quickButton.setAttribute("style", `top: ${y - 48}px; left: ${x - 8}px; display: none;`);
-		}
+		quickButton.setAttribute("style", "display: none;");
+		return;
+	}
 
-		quickButton.setAttribute("data-selected-text", txtSel);
-		quickButton.setAttribute("data-coord-x", x);
-		quickButton.setAttribute("data-coord-y", y);
+	// On retient l'emplacement de la sélection maintenant : un clic sur le bouton la fera disparaître
+	const sel = getSelection();
+	let anchor = null;
+	if (sel.rangeCount > 0) {
+		const rect = sel.getRangeAt(0).getBoundingClientRect();
+		if (rect.width || rect.height) anchor = rectToAnchor(rect);
+	}
+	qdLastAnchor = anchor || { left: clientX, top: clientY, bottom: clientY };
+
+	if (display == true) {
+		quickButton.setAttribute("style", `top: ${pageY - 48}px; left: ${pageX - 8}px; background-image: url(${browser.runtime.getURL("/img/icon.png")});`);
+	} else {
+		quickButton.setAttribute("style", `top: ${pageY - 48}px; left: ${pageX - 8}px; display: none;`);
+	}
+	quickButton.setAttribute("data-selected-text", txtSel);
+}
+
+function closeQuickPopup() {
+	window.removeEventListener("message", onPopupMessage);
+	document.removeEventListener("keydown", onPopupKeydown, true);
+	if (qdPopup) {
+		qdPopup.wrapper.remove();
+		qdPopup = null;
+	}
+	const cover = document.getElementById("qdExt_cover");
+	if (cover) cover.style.display = "none";
+}
+
+function onPopupKeydown(event) {
+	if (event.key === "Escape") closeQuickPopup();
+}
+
+// Messages envoyés par le contenu de la fenêtre (iframe)
+function onPopupMessage(event) {
+	if (!qdPopup || event.source !== qdPopup.iframe.contentWindow) return;
+	const data = event.data;
+	if (!data || typeof data !== "object") return;
+
+	if (data.type === "qd_resize" && Number.isFinite(data.height)) {
+		// La fenêtre épouse son contenu, sans jamais dépasser la place disponible
+		const height = Math.max(96, Math.min(Math.ceil(data.height), qdPopup.maxHeight));
+		qdPopup.wrapper.style.height = height + "px";
+	} else if (data.type === "qd_close") {
+		closeQuickPopup();
 	}
 }
 
-async function smartMeaningShow(selectedText) {
-	// Try sending message to the sidebar
-	let sending;
+async function openQuickPopup(selectedText, anchor) {
+	closeQuickPopup();
+
+	const saved = await browser.storage.local.get({ popupWidth: 480, popupHeight: 520 });
+	const wantedWidth = Number(saved.popupWidth) || 480;
+	const wantedHeight = Number(saved.popupHeight) || 520;
+
+	// Largeur : jamais plus large que l'écran
+	const width = Math.min(wantedWidth, Math.max(240, window.innerWidth - 2 * QD_MARGIN));
+
+	// Hauteur : on choisit le côté (dessous ou dessus) où il y a le plus de place
+	const roomBelow = window.innerHeight - anchor.bottom - QD_GAP - QD_MARGIN;
+	const roomAbove = anchor.top - QD_GAP - QD_MARGIN;
+	const placeBelow = roomBelow >= Math.min(wantedHeight, 260) || roomBelow >= roomAbove;
+	const room = Math.max(120, placeBelow ? roomBelow : roomAbove);
+	const maxHeight = Math.min(wantedHeight, room);
+
+	const left = Math.min(Math.max(anchor.left, QD_MARGIN), window.innerWidth - width - QD_MARGIN);
+
+	const cover = document.getElementById("qdExt_cover");
+	cover.style.display = "block";
+
+	const wrapper = document.createElement("div");
+	wrapper.id = "qdExt_quickPopup_divWrapper";
+	wrapper.style.width = width + "px";
+	wrapper.style.height = Math.min(maxHeight, 200) + "px"; // taille initiale, ajustée ensuite au contenu
+	wrapper.style.left = left + "px";
+	if (placeBelow) {
+		wrapper.style.top = (anchor.bottom + QD_GAP) + "px";
+	} else {
+		wrapper.style.bottom = (window.innerHeight - anchor.top + QD_GAP) + "px";
+	}
+
+	const iframe = document.createElement("iframe");
+	iframe.id = "qdExt_quickPopup";
+	const hint = getPageLangHint();
+	iframe.src = browser.runtime.getURL("/quickpopup.html")
+		+ `#input=${encodeURIComponent(selectedText)}` + (hint ? `&hint=${hint}` : "");
+	wrapper.appendChild(iframe);
+	document.body.appendChild(wrapper);
+
+	qdPopup = { wrapper, iframe, maxHeight };
+	window.addEventListener("message", onPopupMessage);
+	document.addEventListener("keydown", onPopupKeydown, true);
+}
+
+async function smartMeaningShow(selectedText, anchor) {
+	// On essaie d'abord le panneau latéral
+	let sent;
 	try {
-		let isSidebarOpen = await browser.runtime.sendMessage({ type: "is_sidebar_open" });
+		const isSidebarOpen = await browser.runtime.sendMessage({ type: "is_sidebar_open" });
 		if (!isSidebarOpen) {
 			throw new Error("sidebar_not_opened");
 		}
-		sending = await browser.runtime.sendMessage({ type: "search_for_meaning", text: selectedText });
-	}
-	catch (error) {
-		sending = false;
-	}
-
-	// If the sidebar is not available, show "quick popup" instead
-	if (sending != true) {
-		// Show the cover
-		let cover = document.getElementById("qdExt_cover");
-		cover.setAttribute("style", "display: block;");
-
-		// Take mouse coordinate (saved from "quick button" element attribute)
-		let quickButton = document.getElementById("qdExt_quickButton");
-		let x = Number(quickButton.getAttribute("data-coord-x"));
-		let y = Number(quickButton.getAttribute("data-coord-y"));
-
-		// Create the "quick popup"
-		let savedData = await browser.storage.local.get({
-			popupWidth: 360,
-			popupHeight: 240
+		sent = await browser.runtime.sendMessage({
+			type: "search_for_meaning",
+			text: selectedText,
+			hint: getPageLangHint()
 		});
-		let quickPopupWrapper = document.createElement("div");
-		quickPopupWrapper.setAttribute("id", "qdExt_quickPopup_divWrapper");
-		quickPopupWrapper.setAttribute("style", `width: ${savedData.popupWidth}px; height: ${savedData.popupHeight}px; top: ${y + 16}px; left: ${x}px;`);
-		document.getElementsByTagName("body")[0].appendChild(quickPopupWrapper);
+	} catch (error) {
+		sent = false;
+	}
 
-		let quickPopup = document.createElement("iframe");
-		quickPopup.setAttribute("id", "qdExt_quickPopup");
-		quickPopup.src = browser.extension.getURL(`/quickpopup.html#input=${selectedText}`);
-		//quickPopup.setAttribute("style", `width: ${savedData.popupWidth}px; height: ${savedData.popupHeight}px; top: ${y + 16}px; left: ${x}px;`);
-		document.getElementById("qdExt_quickPopup_divWrapper").appendChild(quickPopup);
+	// Sinon, on affiche la petite fenêtre près du texte
+	if (sent != true) {
+		await openQuickPopup(selectedText, anchor);
 	}
 }
 
 (function init() {
-	// Remove old element if exist
-	Element.prototype.remove = function () {
-		this.parentElement.removeChild(this);
-	};
-	if (document.getElementById("qdExt_cover")) {
-		document.getElementById("qdExt_cover").remove();
-	}
-	if (document.getElementById("qdExt_quickButton")) {
-		document.getElementById("qdExt_quickButton").remove();
-	}
-	if (document.getElementById("qdExt_quickPopup")) {
-		document.getElementById("qdExt_quickPopup").remove();
-	}
-	if (document.getElementById("qdExt_quickPopup_divWrapper")) {
-		document.getElementById("qdExt_quickPopup_divWrapper").remove();
-	}
-	// Create "cover" element (a full-page size element to detect clicks outside "quick popup")
-	let cover = document.createElement("div");
-	cover.setAttribute("id", "qdExt_cover");
-	cover.setAttribute("style", "display: none;");
-	document.getElementsByTagName("body")[0].appendChild(cover);
-
-	// Create "quick button" element on load
-	let quickButton = document.createElement("div");
-	quickButton.setAttribute("id", "qdExt_quickButton");
-	quickButton.setAttribute("style", "display: none;");
-	document.getElementsByTagName("body")[0].appendChild(quickButton);
-
-	// Listen click event for "quick button"
-	quickButton.addEventListener("click", async function () {
-		// Get selected text
-		let selectedText = quickButton.getAttribute("data-selected-text").trim();
-
-		// Show the result
-		smartMeaningShow(selectedText);
+	// Nettoyage d'éventuels éléments d'une version précédente du script
+	["qdExt_cover", "qdExt_quickButton", "qdExt_quickPopup", "qdExt_quickPopup_divWrapper"].forEach(function (id) {
+		const old = document.getElementById(id);
+		if (old) old.remove();
 	});
 
-	// Listen click event to "cover" element
-	cover.addEventListener("click", function () {
-		// Remove the "quick popup wrapper"
-		document.getElementsByTagName("body")[0].removeChild(document.getElementById("qdExt_quickPopup_divWrapper"));
+	if (!document.body) return;
 
-		// Hide the "cover"
-		cover.setAttribute("style", "display: none;");
+	// Zone invisible plein écran pour détecter les clics en dehors de la fenêtre
+	const cover = document.createElement("div");
+	cover.id = "qdExt_cover";
+	cover.style.display = "none";
+	document.body.appendChild(cover);
+
+	const quickButton = document.createElement("div");
+	quickButton.id = "qdExt_quickButton";
+	quickButton.style.display = "none";
+	document.body.appendChild(quickButton);
+
+	quickButton.addEventListener("click", function () {
+		const selectedText = (quickButton.getAttribute("data-selected-text") || "").trim();
+		if (selectedText) smartMeaningShow(selectedText, getAnchor());
 	});
 
-	// Handle Quick Button
+	cover.addEventListener("click", closeQuickPopup);
+
 	document.addEventListener("mouseup", async function (event) {
-		let savedData = await browser.storage.local.get({
-			quickButton: true
-		});
-		let display = true;
-		if (savedData.quickButton == false) {
-			display = false;
-		}
-
-		let coords = getMouseCoords(event);
+		const savedData = await browser.storage.local.get({ quickButton: true });
+		const display = savedData.quickButton != false;
+		const coords = { pageX: event.pageX, pageY: event.pageY, clientX: event.clientX, clientY: event.clientY };
 		setTimeout(function () {
-			showQuickButton(coords.x, coords.y, display);
+			showQuickButton(coords.pageX, coords.pageY, coords.clientX, coords.clientY, display);
 		}, 50);
 	});
 
-	browser.runtime.onMessage.addListener(function() {
-		// Get selected text
-		let selectedText = quickButton.getAttribute("data-selected-text").trim();
-
-		// Show the result
-		smartMeaningShow(selectedText);
+	// Raccourci clavier ou menu contextuel
+	browser.runtime.onMessage.addListener(function (request) {
+		if (!request || request.type !== "show_meaning") return;
+		const selectedText = (request.text || getSelection().toString()).trim();
+		if (!selectedText) return;
+		smartMeaningShow(selectedText, getAnchor());
 	});
 })();

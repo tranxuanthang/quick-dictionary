@@ -1,42 +1,50 @@
 #qdExt_quickButton {
-	opacity: 0.4;
-	height: 16px;
-	width: 16px;
-	background-size: 16px;
+	opacity: 0.5;
+	height: 18px;
+	width: 18px;
+	background-size: 18px;
 	color: #000000;
 	padding: 0px;
-	z-index: 9998;
-	border-radius: 2px;
+	z-index: 2147483645;
+	border-radius: 4px;
 	background-image: url(/img/icon.png);
-	position:absolute;
+	position: absolute;
+	cursor: pointer;
 }
 
 #qdExt_quickButton:hover {
 	opacity: 1;
 }
 
+/* Zone invisible : sert uniquement à fermer la fenêtre au clic à côté */
 #qdExt_cover {
 	width: 100vw;
 	height: 100vh;
 	position: fixed;
-	background-color: rgba(0, 0, 0, 0.2);
+	background-color: transparent;
 	top: 0;
 	left: 0;
-	z-index: 9999;
+	z-index: 2147483646;
 }
 
 #qdExt_quickPopup_divWrapper {
-	height: 240px;
-	width: 360px;
-	position:absolute;
-	z-index:10000;
+	position: fixed;
+	z-index: 2147483647;
 	resize: both;
 	overflow: hidden;
+	min-width: 240px;
+	min-height: 96px;
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	border-radius: 10px;
+	background-color: #fff;
+	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
+
 #qdExt_quickPopup {
 	height: 100%;
 	width: 100%;
 	background-color: #fff;
-	border-radius: 2px;
-	border: 1px solid #ededf0;
+	border: 0;
+	border-radius: 10px;
 }

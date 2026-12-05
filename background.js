@@ -18,18 +18,6 @@ browser.menus.onClicked.addListener(function (info, tab) {
 	}
 });
 
-browser.runtime.onInstalled.addListener(function (e) {
-	if (e.reason == "install") {
-		browser.tabs.create({
-			url: "https://tranxuanthang.github.io/quick-dictionary/index.html#installed"
-		});
-	} else if (e.reason == "update") {
-		browser.tabs.create({
-			url: "https://tranxuanthang.github.io/quick-dictionary/index.html#installed"
-		});
-	}
-});
-
 // for hotkey presses
 browser.commands.onCommand.addListener(async function (cmd) {
 	let tab = await browser.tabs.query({currentWindow: true, active: true});

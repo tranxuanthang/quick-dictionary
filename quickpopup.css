@@ -3,7 +3,7 @@ html {
 }
 
 body {
-	font-size: 1.3rem;
+	font-size: 1.4rem;
 }
 
 button, input {
@@ -11,5 +11,5 @@ button, input {
 }
 
 #main {
-	overflow: scroll;
+	overflow-y: auto;
 }

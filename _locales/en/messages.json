@@ -90,6 +90,42 @@
 		"message": "Quick Popup Width:"
 	},
 	"config_popup_height_desc": {
-		"message": "Quick Popup Height:"
+		"message": "Quick Popup Max Height:"
+	},
+	"popup_more": {
+		"message": "Show more"
+	},
+	"popup_less": {
+		"message": "Show less"
+	},
+	"popup_open_sidebar": {
+		"message": "Open full entry in sidebar"
+	},
+	"popup_open_tab": {
+		"message": "Open full entry in a tab"
+	},
+	"popup_redirected_from": {
+		"message": "Base form shown. You searched:"
+	},
+	"config_more_action_desc": {
+		"message": "\"Show more\" button in the popup:"
+	},
+	"config_more_inline": {
+		"message": "Expand in the popup"
+	},
+	"config_more_sidebar": {
+		"message": "Open the sidebar"
+	},
+	"config_more_tab": {
+		"message": "Open in a new tab"
+	},
+	"config_follow_forms": {
+		"message": "Open the base word directly for inflected forms (plural, conjugated form...)"
+	},
+	"popup_several_bases": {
+		"message": "Several base words for"
+	},
+	"config_show_lang_tabs": {
+		"message": "Show tabs for the other languages of the word (French / English...)"
 	}
 }
