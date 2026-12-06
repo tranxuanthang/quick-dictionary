@@ -2,7 +2,7 @@
 	"manifest_version": 2,
 	"name": "__MSG_ext_name__",
 	"description": "__MSG_ext_desc__",
-	"version": "2.0.4",
+	"version": "2.1.0",
 	"icons": {
 		"128": "/img/icon.png"
 	},

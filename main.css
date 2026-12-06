@@ -3,8 +3,8 @@ html {
 }
 
 body {
-	font-family: "Segoe UI", "Lucida Grande", Tahoma, sans-serif;
-	line-height: 1.3;
+	font-family: system-ui, "Segoe UI", "Lucida Grande", Tahoma, sans-serif;
+	line-height: 1.45;
 	font-size: 1.4rem;
 	word-wrap: break-word;
 	background-color: #fff;
@@ -12,7 +12,7 @@ body {
 
 button, input {
 	border: 0px;
-	border-radius: 0.2rem;
+	border-radius: 0.5rem;
 	height: 3.2rem;
 	padding: 0 0.8rem;
 	font-size: 1.3rem;
@@ -141,7 +141,7 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 }
 
 #result {
-	padding: 0.8rem;
+	padding: 1.2rem;
 }
 
 #result #googletranslate {
@@ -193,4 +193,92 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 #totop:hover {
 	background-color: #dc1515;
 	opacity: 1;
+}
+
+/* ---------- Compact view, banner, language tabs ---------- */
+
+/* In the small popup: show only the definitions at first */
+.qd-compact .qd-extra {
+	display: none;
+}
+
+.qd-compact ol li ul,
+.qd-compact ol li dl,
+.qd-compact ol li .h-usage-example {
+	display: none;
+}
+
+.qd-banner {
+	margin: 0 0 0.8rem;
+	padding: 0.5rem 1rem;
+	border-radius: 0.6rem;
+	background: #eef4ff;
+	color: #1d4ed8;
+	font-size: 1.2rem;
+}
+
+.qd-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0 0 0.8rem;
+	max-height: 6.4rem;
+	overflow-y: auto;
+}
+
+.qd-morebar {
+	margin-top: 1rem;
+	text-align: center;
+}
+
+.qd-embedded #totop {
+	display: none;
+}
+
+#result #googletranslate {
+	white-space: pre-line;
+}
+
+/* The tabs already show the language: hide the big heading in the compact view */
+.qd-compact .qd-tabs ~ h2,
+.qd-compact .qd-tabs ~ .mw-heading2 {
+	display: none;
+}
+
+/* ---------- Synonyms (shown inline in the compact view) ---------- */
+.qd-compact ul.qd-syn,
+.qd-compact .qd-syn ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1.2rem;
+	list-style: none;
+	margin: 0;
+	padding: 0 0.4rem;
+}
+
+.qd-compact .qd-syn li:nth-child(n+9) {
+	display: none;
+}
+
+/* ---------- Several base words (e.g. "actions" = action + acter) ---------- */
+.qd-part + .qd-part {
+	margin-top: 1rem;
+	padding-top: 0.6rem;
+	border-top: 0.1rem solid #ededf0;
+}
+
+.qd-partitle {
+	font-size: 1.6rem;
+	font-weight: bold;
+	color: #ee5830;
+}
+
+.qd-part h2,
+.qd-part .mw-heading2 {
+	display: none;
+}
+
+/* "Based on the context" banner: kept discreet */
+.qd-banner + .qd-banner {
+	margin-top: -0.4rem;
 }

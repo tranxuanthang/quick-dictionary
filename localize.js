@@ -1,19 +1,33 @@
-window.onload = function(){
-	if((searchInput = document.getElementById('inputframe')) !==null)searchInput.placeholder=browser.i18n.getMessage("popup_input_placeholder");
-	if((searchButton = document.getElementById('submitbutton')) !==null)searchButton.value=browser.i18n.getMessage("popup_input_submit");
-	if((configLink = document.getElementById('configLink')) !==null)configLink.textContent=browser.i18n.getMessage("popup_config_link");
-	if((quickButtonDesc = document.getElementById('quickButtonDesc')) !==null)quickButtonDesc.textContent=browser.i18n.getMessage("config_quickButton_desc");
-	if((textQuickButtonYes = document.getElementById('textQuickButtonYes')) !==null)textQuickButtonYes.textContent=browser.i18n.getMessage("config_yes");
-	if((textQuickButtonNo = document.getElementById('textQuickButtonNo')) !==null)textQuickButtonNo.textContent=browser.i18n.getMessage("config_no");
-	if((wiktionaryLangDesc = document.getElementById('wiktionaryLangDesc')) !==null)wiktionaryLangDesc.textContent=browser.i18n.getMessage("config_wiktionary_language_desc");
-	if((wiktionaryLang1 = document.getElementById('wiktionaryLang1')) !==null)wiktionaryLang1.textContent=browser.i18n.getMessage("config_wiktionary_language_1");
-	if((wiktionaryLang2 = document.getElementById('wiktionaryLang2')) !==null)wiktionaryLang2.textContent=browser.i18n.getMessage("config_wiktionary_language_2");
-	if((configSubmit = document.getElementById('submit')) !==null)configSubmit.textContent=browser.i18n.getMessage("config_submit");
-	if((configGoBack = document.getElementById('goback')) !==null)configGoBack.textContent=browser.i18n.getMessage("config_goback");
-	if((nothing = document.getElementById('nothing')) !==null)nothing.textContent=browser.i18n.getMessage("popup_nothing_here");
-	if((configTitle = document.getElementById('configTitle')) !==null)configTitle.textContent=browser.i18n.getMessage("config_title");
-	if ((nothing = document.getElementById('appearanceScaleDesc')) !== null) nothing.textContent = browser.i18n.getMessage("config_appearance_scale_desc");
-	if ((nothing = document.getElementById('globalSizeDesc')) !== null) nothing.textContent = browser.i18n.getMessage("config_global_size_desc");
-	if ((nothing = document.getElementById('popupWidthDesc')) !== null) nothing.textContent = browser.i18n.getMessage("config_popup_width_desc");
-	if ((nothing = document.getElementById('popupHeightDesc')) !== null) nothing.textContent = browser.i18n.getMessage("config_popup_height_desc");
-};
+window.addEventListener("load", function () {
+	const m = (key) => browser.i18n.getMessage(key);
+	const set = (id, prop, key) => {
+		const el = document.getElementById(id);
+		if (el !== null) el[prop] = m(key);
+	};
+
+	set("inputframe", "placeholder", "popup_input_placeholder");
+	set("submitbutton", "value", "popup_input_submit");
+	set("configLink", "textContent", "popup_config_link");
+	set("quickButtonDesc", "textContent", "config_quickButton_desc");
+	set("textQuickButtonYes", "textContent", "config_yes");
+	set("textQuickButtonNo", "textContent", "config_no");
+	set("wiktionaryLangDesc", "textContent", "config_wiktionary_language_desc");
+	set("wiktionaryLang1", "textContent", "config_wiktionary_language_1");
+	set("wiktionaryLang2", "textContent", "config_wiktionary_language_2");
+	set("submit", "textContent", "config_submit");
+	set("goback", "textContent", "config_goback");
+	set("nothing", "textContent", "popup_nothing_here");
+	set("configTitle", "textContent", "config_title");
+	set("appearanceScaleDesc", "textContent", "config_appearance_scale_desc");
+	set("globalSizeDesc", "textContent", "config_global_size_desc");
+	set("popupWidthDesc", "textContent", "config_popup_width_desc");
+	set("popupHeightDesc", "textContent", "config_popup_height_desc");
+	set("moreActionDesc", "textContent", "config_more_action_desc");
+	set("moreActionInline", "textContent", "config_more_inline");
+	set("moreActionSidebar", "textContent", "config_more_sidebar");
+	set("moreActionTab", "textContent", "config_more_tab");
+	set("followFormsDesc", "textContent", "config_follow_forms");
+	set("showLangTabsDesc", "textContent", "config_show_lang_tabs");
+	set("useContextDesc", "textContent", "config_use_context");
+	set("dblClickDesc", "textContent", "config_dblclick");
+});

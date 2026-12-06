@@ -42,7 +42,7 @@
 		"message": "Nút Dịch Nhanh ngay trên từ đang chọn."
 	},
 	"config_wiktionary_language_desc": {
-		"message": "Ngôn ngữ Wiktionary (2 ký tự, vd: vi, en, ru, ja,...):"
+		"message": "Ngôn ngữ Wiktionary (2-3 ký tự, vd: vi, en, ru, ja,...):"
 	},
 	"config_wiktionary_language_1": {
 		"message": "Ngôn ngữ 1 (bắt buộc):"
@@ -90,6 +90,60 @@
 		"message": "Chiều ngang Popup Nhanh:"
 	},
 	"config_popup_height_desc": {
-		"message": "Chiều dài Popup Nhanh:"
+		"message": "Chiều dài tối đa Popup Nhanh:"
+	},
+	"popup_more": {
+		"message": "Xem thêm"
+	},
+	"popup_less": {
+		"message": "Thu gọn"
+	},
+	"popup_open_sidebar": {
+		"message": "Mở mục từ đầy đủ trong thanh bên"
+	},
+	"popup_open_tab": {
+		"message": "Mở mục từ đầy đủ trong tab mới"
+	},
+	"popup_redirected_from": {
+		"message": "Đang hiển thị dạng gốc. Bạn đã tìm:"
+	},
+	"popup_several_bases": {
+		"message": "Nhiều từ gốc cho"
+	},
+	"popup_context_guess": {
+		"message": "Theo ngữ cảnh, đang hiển thị:"
+	},
+	"popup_pos_noun": {
+		"message": "danh từ"
+	},
+	"popup_pos_verb": {
+		"message": "động từ"
+	},
+	"config_more_action_desc": {
+		"message": "Nút \"Xem thêm\" trong Popup Nhanh:"
+	},
+	"config_more_inline": {
+		"message": "Mở rộng ngay trong popup"
+	},
+	"config_more_sidebar": {
+		"message": "Mở thanh bên"
+	},
+	"config_more_tab": {
+		"message": "Mở trong tab mới"
+	},
+	"config_follow_forms": {
+		"message": "Mở thẳng từ gốc cho các dạng biến cách (số nhiều, chia động từ...)"
+	},
+	"config_show_lang_tabs": {
+		"message": "Hiện các tab ngôn ngữ khác của từ (tiếng Pháp / tiếng Anh...)"
+	},
+	"config_use_context": {
+		"message": "Dùng các từ đứng trước phần đã chọn để đoán danh từ hay động từ (tiếng Pháp, tiếng Anh)"
+	},
+	"config_welcome": {
+		"message": "Chào mừng! Các ngôn ngữ Wiktionary bên dưới đã được điền sẵn theo ngôn ngữ trình duyệt của bạn. Hãy kiểm tra, đổi nếu muốn, rồi nhấn Lưu lại."
+	},
+	"config_dblclick": {
+		"message": "Nhấp đúp vào một từ để mở Popup Nhanh"
 	}
 }

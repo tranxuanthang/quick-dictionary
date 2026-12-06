@@ -2,6 +2,14 @@ browser.browserAction.onClicked.addListener(function() {
 	browser.sidebarAction.open();
 });
 
+// On first install only: open the options page so the user can check the languages
+// (they are pre-filled from the browser language). Nothing is opened on updates.
+browser.runtime.onInstalled.addListener(async function (details) {
+	if (details.reason !== "install") return;
+	await browser.storage.local.set({ welcome: true });
+	browser.runtime.openOptionsPage();
+});
+
 browser.menus.create({
 	id: "context_find_meaning",
 	title: chrome.i18n.getMessage("translate")+" %s",
@@ -15,18 +23,6 @@ browser.menus.onClicked.addListener(function (info, tab) {
 			tab.id,
 			{type: "show_meaning", from: "menu", text: info.selectionText}
 		);
-	}
-});
-
-browser.runtime.onInstalled.addListener(function (e) {
-	if (e.reason == "install") {
-		browser.tabs.create({
-			url: "https://tranxuanthang.github.io/quick-dictionary/index.html#installed"
-		});
-	} else if (e.reason == "update") {
-		browser.tabs.create({
-			url: "https://tranxuanthang.github.io/quick-dictionary/index.html#installed"
-		});
 	}
 });
 
