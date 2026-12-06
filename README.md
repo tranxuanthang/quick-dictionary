@@ -1,26 +1,50 @@
-# quick-dictionary (fork 2.1)
+# Quick Dictionary (fork 2.1)
 
-Extension Firefox : sélectionnez un mot sur une page web pour voir sa définition
-(Wiktionnaire) dans une petite fenêtre ou dans le panneau latéral. Plusieurs
-langues de Wiktionnaire peuvent être configurées et on passe de l'une à l'autre
-en un clic.
+A Firefox extension: select a word on any web page to see its definition
+(from Wiktionary) in a small popup near the text or in the sidebar. You can
+configure two Wiktionary languages and switch between them with one click.
+When a word is not in Wiktionary, it falls back to machine translation.
 
-Fork de [quick-dictionary](https://github.com/tranxuanthang/quick-dictionary)
-de **tranxuanthang**, qui n'est plus maintenu. Licence **GPLv3** (voir `LICENSE`) :
-les modifications restent sous la même licence.
+This is a fork of [quick-dictionary](https://github.com/tranxuanthang/quick-dictionary)
+by **tranxuanthang**, which is no longer maintained. All credit for the original
+extension goes to the original author.
 
-## Changements de la version 2.1
+## Features
 
-- La fenêtre rapide reste toujours dans l'écran et s'ouvre au-dessus du texte s'il n'y a pas de place en dessous.
-- Sa hauteur s'adapte au contenu (la hauteur réglée dans les options devient un maximum).
-- Vue compacte (définitions seulement) avec un bouton « Voir plus », dont l'action se règle dans les options : déplier sur place, ouvrir le panneau latéral ou ouvrir un onglet.
-- Les synonymes s'affichent dans la vue compacte (8 au maximum, tous en vue dépliée).
-- Option : onglets des autres langues du mot (Français / Anglais…), désactivés par défaut. La langue de la page sert à choisir la section affichée.
-- « Pluriel de X », « participe de X »… : la définition de X s'affiche directement (désactivable). Si une forme renvoie à plusieurs mots (ex. « actions » = action + acter), tous sont affichés.
-- Fermeture avec Échap, plus de voile sombre sur la page, apparence rafraîchie.
-- Corrections : mots contenant `&`, `#` ou `%`, raccourci clavier sans sélection, résultats périmés qui écrasaient une recherche plus récente.
-- Ajout du français ; l'ouverture du site de l'auteur à l'installation a été retirée.
+- Quick button above the selection, hotkey (`Ctrl+E`, `Command+E` on macOS) and right-click menu.
+- Two configurable Wiktionary languages, switchable from the popup.
+- Search box with suggestions, links between entries without leaving the popup.
+- Sidebar view (full entry) and small popup (compact entry).
 
-## Installer pour tester
+## What's new in 2.1
 
-Firefox → `about:debugging#/runtime/this-firefox` → « Charger un module complémentaire temporaire » → choisir `manifest.json`.
+- The popup always stays inside the screen, opens above the text when there is no room below, and fits its content (the height in the options is now a maximum).
+- Compact view (definitions and synonyms only) with a "Show more" button. The button can expand in place, open the sidebar or open a tab (option).
+- Inflected forms ("plural of X", "participle of X"...) show the base word directly. When a form points to several words (e.g. French "actions" = *action* + *acter*), all of them are shown.
+- The words before the selection are used to guess noun or verb (French and English); the other reading stays under "Show more". Can be turned off.
+- Optional tabs for the other languages of a word (off by default).
+- Optional: a double-click on a word opens the popup directly (off by default).
+- Esc closes the popup, the dark overlay is gone, refreshed look.
+- On first install, the options page opens with the Wiktionary languages pre-filled from the browser language (interface language first, then preferred page languages). Nothing opens on updates. Three-letter codes such as `fil` are supported.
+- Bug fixes: words containing `&`, `#` or `%`, hotkey without a selection, stale results overwriting a newer search.
+- Added a French translation and completed the Vietnamese one. The page of the original author is no longer opened on install. Code comments are in English.
+
+The full list is in [CHANGELOG.md](CHANGELOG.md), in English, French and Vietnamese.
+
+## Options
+
+Open the extension options to set: the two languages, the quick button, the popup size
+(width, and maximum height), what the "Show more" button does, whether inflected forms
+open the base word, whether a double-click opens the popup, whether other-language tabs are shown, and whether the context is used
+to guess noun or verb. Settings saved by an older version keep their old popup size
+(360x240) until you change them.
+
+## Try it
+
+Firefox → `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on..." → pick `manifest.json`.
+
+The extension stays on Manifest V2 because the Firefox sidebar (`sidebar_action`) needs it.
+
+## License
+
+GNU GPLv3, see [LICENSE](LICENSE). Modified versions must stay under the same license.

@@ -42,7 +42,7 @@
 		"message": "Afficher le bouton rapide juste au-dessus du texte sélectionné."
 	},
 	"config_wiktionary_language_desc": {
-		"message": "Langue du Wiktionnaire (2 lettres, ex. : fr, en, vi, ja...) :"
+		"message": "Langue du Wiktionnaire (2 ou 3 lettres, ex. : fr, en, vi, ja...) :"
 	},
 	"config_wiktionary_language_1": {
 		"message": "Langue n°1 (obligatoire) :"
@@ -127,5 +127,23 @@
 	},
 	"config_show_lang_tabs": {
 		"message": "Afficher les onglets des autres langues du mot (Français / Anglais...)"
+	},
+	"config_use_context": {
+		"message": "Deviner nom ou verbe d'après les mots avant la sélection (français, anglais)"
+	},
+	"popup_context_guess": {
+		"message": "D'après le contexte, sens affiché :"
+	},
+	"popup_pos_noun": {
+		"message": "nom"
+	},
+	"popup_pos_verb": {
+		"message": "verbe"
+	},
+	"config_welcome": {
+		"message": "Bienvenue ! Les langues du Wiktionnaire ci-dessous ont été préremplies d'après la langue de votre navigateur. Vérifiez-les, modifiez-les si besoin, puis cliquez sur Enregistrer."
+	},
+	"config_dblclick": {
+		"message": "Ouvrir la fenêtre rapide par un double-clic sur un mot"
 	}
 }

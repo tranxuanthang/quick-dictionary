@@ -16,7 +16,7 @@
 	opacity: 1;
 }
 
-/* Zone invisible : sert uniquement à fermer la fenêtre au clic à côté */
+/* Invisible layer: only used to close the popup when clicking outside */
 #qdExt_cover {
 	width: 100vw;
 	height: 100vh;

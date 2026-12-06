@@ -2,15 +2,17 @@
 
 import { getSavedData } from "./utils.js";
 
-const IS_EMBEDDED = window.parent !== window; // vrai quand on est dans la petite fenêtre
+const IS_EMBEDDED = window.parent !== window; // true when running inside the small popup (iframe)
 let isSidebar = false;
-let settings = { moreAction: "inline", followForms: true, showLangTabs: false };
+let settings = { moreAction: "inline", followForms: true, showLangTabs: false, useContext: true };
 let langs = { prim: "", seco: "" };
-let wordLangHint = ""; // langue de la page où le mot a été sélectionné (aide à choisir la bonne section)
-let view = null; // résultat Wiktionary affiché : { keyword, from, sections, idx }
-let expanded = false; // vue détaillée (dans la petite fenêtre)
+let wordLangHint = ""; // language of the page the word was selected on (helps pick the right language section)
+let view = null; // Wiktionary result being displayed: { keyword, from, sections, idx }
+let expanded = false; // detailed view (inside the small popup)
 let searchToken = 0;
 let lastPendingTime = 0;
+let contextBefore = ""; // words that came before the selection on the page
+let currentPos = null; // "noun" | "verb" | null: likely part of speech, guessed from the words before the selection
 
 const $ = (id) => document.getElementById(id);
 const msg = (key) => browser.i18n.getMessage(key);
@@ -23,7 +25,7 @@ function safeDecode(text) {
 	}
 }
 
-/* ---------- Récupération des données ---------- */
+/* ---------- Fetching data ---------- */
 
 async function wiktionary(keyword, language) {
 	const url = "https://" + language + ".wiktionary.org/w/api.php?action=parse&format=json&contentmodel=wikitext&redirects=true&prop=text&page=" + encodeURIComponent(keyword);
@@ -59,7 +61,67 @@ async function getWiktionarySuggestions(keyword, language) {
 	return jsonResult[1];
 }
 
-/* ---------- Découpage de la page Wiktionary en sections (une par langue) ---------- */
+/* ---------- Noun or verb? Clues taken from the words before the selection ---------- */
+
+const POS_CUES = {
+	fr: {
+		noun: ["le", "la", "les", "l", "un", "une", "des", "du", "au", "aux", "ce", "cet", "cette", "ces", "mon", "ma", "mes",
+			"ton", "ta", "tes", "son", "sa", "ses", "notre", "nos", "votre", "vos", "leur", "leurs", "quelques", "plusieurs",
+			"chaque", "tout", "toute", "tous", "toutes", "aucun", "aucune", "certains", "certaines", "autres", "de", "d"],
+		verb: ["je", "j", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "ne", "n", "me", "m", "te", "t", "se", "s", "y"]
+	},
+	en: {
+		noun: ["the", "a", "an", "this", "that", "these", "those", "my", "your", "his", "her", "its", "our", "their", "some",
+			"any", "each", "every", "many", "several", "few", "no", "of"],
+		verb: ["i", "you", "he", "she", "it", "we", "they", "who", "will", "would", "can", "could", "should", "may", "might",
+			"must", "shall", "not", "to"]
+	}
+};
+
+// Returns "noun", "verb" or null when it cannot tell
+function guessPos(before, lang) {
+	const cues = POS_CUES[lang];
+	if (!cues || !before) return null;
+	const segment = before.toLowerCase().replace(/[’`´]/g, "'").split(/[.!?;:,()«»"]/).pop();
+	const tokens = segment.match(/[\p{L}\p{N}]+'?/gu) || [];
+	// Look at the two closest words, the closest one first
+	for (const raw of tokens.slice(-2).reverse()) {
+		const word = raw.replace(/'$/, "");
+		if (/^\p{N}+$/u.test(word) || cues.noun.indexOf(word) !== -1) return "noun";
+		if (cues.verb.indexOf(word) !== -1) return "verb";
+	}
+	return null;
+}
+
+// Part of speech of a section title ("Nom commun", "Verbe", "Noun"...)
+function posOfTitle(title) {
+	const t = title.toLowerCase();
+	if (/\bverb|\bverbe|\bverbo|động từ/.test(t)) return "verb";
+	if (/\bnoun|\bnom\b|sustantivo|substantivo|substantiv|danh từ/.test(t)) return "noun";
+	return null;
+}
+
+// Follows the part of speech from heading to heading while reading the page
+function makePosTracker() {
+	let pos = null;
+	let level = 0;
+	return function (node) {
+		const lvl = headingLevel(node);
+		if (lvl > 0) {
+			const p = posOfTitle(headingTitle(node));
+			if (p) {
+				pos = p;
+				level = lvl;
+			} else if (lvl <= level) {
+				pos = null;
+				level = 0;
+			}
+		}
+		return pos;
+	};
+}
+
+/* ---------- Splitting the Wiktionary page into sections (one per language) ---------- */
 
 function headingLevel(el) {
 	const tag = /^H([1-6])$/.exec(el.tagName);
@@ -96,13 +158,13 @@ function parseEntry(html) {
 		}
 	});
 
-	// Le contenu avant le premier titre de langue (sommaire, bandeaux) n'est gardé que s'il n'y a pas de sections
+	// Content before the first language heading (table of contents, notices) is only kept when there are no language sections
 	const withTitle = sections.filter((s) => s.title !== "" && s.nodes.length);
 	if (withTitle.length > 0) return withTitle;
 	return sections.filter((s) => s.nodes.length);
 }
 
-// Choisit la section de la langue du mot (déduite de la langue de la page), sinon la première
+// Picks the section for the word's language (guessed from the page language), otherwise the first one
 function pickSection(sections, edition, hint) {
 	if (sections.length <= 1 || !hint) return 0;
 	let name = "";
@@ -116,9 +178,9 @@ function pickSection(sections, edition, hint) {
 	return idx === -1 ? 0 : idx;
 }
 
-/* ---------- « Pluriel de X », « participe de X »… : on affiche directement le mot de base ---------- */
+/* ---------- "Plural of X", "participle of X"...: show the base word directly ---------- */
 
-// Début de phrase typique d'une simple forme (fr, en, es, de, it, pt, vi). Évite de confondre avec un vrai sens.
+// Typical beginning of a plain inflected-form definition (fr, en, es, de, it, pt, vi). Avoids mistaking a real definition for a form.
 const FORM_CUE_RE = new RegExp("^[\\s(\\[]*(?:" + [
 	"pluriel", "singulier", "féminin", "masculin", "forme", "variante", "participe", "première", "deuxième", "troisième",
 	"1re", "2e", "3e", "infinitif", "conjugaison", "gérondif", "impératif", "indicatif", "subjonctif", "conditionnel",
@@ -133,27 +195,28 @@ const FORM_CUE_RE = new RegExp("^[\\s(\\[]*(?:" + [
 	"số nhiều", "dạng"
 ].join("|") + ")(?!\\p{L})", "iu");
 
-// Retourne la liste des mots de base si TOUS les sens de la section sont de simples formes, sinon null
+// Returns the base words [{ name, pos }] if ALL the senses of the section are plain inflected forms, otherwise null
 function findFormTargets(section) {
-	const lists = [];
+	const tracker = makePosTracker();
+	const items = [];
 	section.nodes.forEach((n) => {
+		const pos = tracker(n);
+		const lists = [];
 		if (n.tagName === "OL") lists.push(n);
 		else if (n.querySelectorAll) n.querySelectorAll("ol").forEach((ol) => lists.push(ol));
-	});
-	const topLists = lists.filter((ol) => !(ol.parentElement && ol.parentElement.closest("ol")));
-	const items = [];
-	topLists.forEach((ol) => {
-		Array.from(ol.children).forEach((li) => {
-			if (li.tagName === "LI") items.push(li);
+		lists.filter((ol) => !(ol.parentElement && ol.parentElement.closest("ol"))).forEach((ol) => {
+			Array.from(ol.children).forEach((li) => {
+				if (li.tagName === "LI") items.push({ li, pos });
+			});
 		});
 	});
 	if (items.length === 0) return null;
 
 	const targets = [];
-	for (const li of items) {
-		const t = formTargetOf(li);
-		if (!t) return null; // au moins un vrai sens : ce n'est pas une simple forme
-		if (!targets.some((x) => x.toLowerCase() === t.toLowerCase())) targets.push(t);
+	for (const item of items) {
+		const name = formTargetOf(item.li);
+		if (!name) return null; // at least one real definition: this is not a plain inflected form
+		if (!targets.some((x) => x.name.toLowerCase() === name.toLowerCase())) targets.push({ name, pos: item.pos });
 	}
 	return targets;
 }
@@ -167,7 +230,7 @@ function formTargetOf(li) {
 	const marked = clone.querySelector(".form-of-definition, .form-of-definition-link") !== null;
 	if (!marked && !FORM_CUE_RE.test(text)) return null;
 
-	// Le mot de base est le dernier lien, et il termine la phrase (« … du verbe acter. »)
+	// The base word is the last link, and it ends the sentence ("... du verbe acter.")
 	const links = Array.from(clone.querySelectorAll("a[href*=\"#input=\"]")).filter((a) => !a.classList.contains("new"));
 	const link = links[links.length - 1];
 	if (!link) return null;
@@ -182,7 +245,7 @@ function formTargetOf(li) {
 	return target;
 }
 
-/* ---------- Chargement ---------- */
+/* ---------- Loading ---------- */
 
 async function loadEntry(keyword, edition, lower) {
 	const candidates = [keyword];
@@ -206,18 +269,23 @@ async function loadWithForms(keyword, edition, lower, hint, depth = 0) {
 
 	if (settings.followForms && depth < 2) {
 		const targets = (findFormTargets(entry.sections[entry.idx]) || [])
-			.filter((t) => t.toLowerCase() !== entry.keyword.toLowerCase())
+			.filter((t) => t.name.toLowerCase() !== entry.keyword.toLowerCase())
 			.slice(0, 3);
 		if (targets.length > 0) {
-			// Un seul mot de base : on peut encore suivre un cran de plus ; plusieurs : on s'arrête là
+			// A single base word: we may follow one more level; several: stop there
 			const nextDepth = targets.length === 1 ? depth + 1 : 2;
-			const loaded = await Promise.all(targets.map((t) => loadWithForms(t, edition, false, hint, nextDepth).catch(() => null)));
+			const loaded = await Promise.all(targets.map((t) => loadWithForms(t.name, edition, false, hint, nextDepth)
+				.then((part) => {
+					part.pos = t.pos; // noun or verb, taken from the heading ("Forme de verbe"...)
+					return part;
+				})
+				.catch(() => null)));
 			const parts = [];
 			loaded.forEach((part) => {
 				if (part && !parts.some((p) => p.keyword.toLowerCase() === part.keyword.toLowerCase())) parts.push(part);
 			});
 			if (parts.length === 1) {
-				parts[0].from = entry.keyword; // on se souvient du mot cherché au départ
+				parts[0].from = entry.keyword; // remember the word that was originally searched
 				return parts[0];
 			}
 			if (parts.length > 1) {
@@ -229,22 +297,24 @@ async function loadWithForms(keyword, edition, lower, hint, depth = 0) {
 	return entry;
 }
 
-/* ---------- Affichage ---------- */
+/* ---------- Display ---------- */
 
-// Titres de sections « synonymes » (fr, en, es, de, it, pt, ru, vi, ja, zh)
+// "Synonyms" section titles (fr, en, es, de, it, pt, ru, vi, ja, zh)
 const SYNONYM_RE = /synonym|sinonim|sinónim|sinônim|синоним|đồng nghĩa|類義|同义|同義/i;
-const SYNONYM_LIMIT = 8; // nombre de synonymes montrés dans la vue compacte
+const SYNONYM_LIMIT = 8; // number of synonyms shown in the compact view
 
 function containsList(node) {
 	return node.tagName === "OL" || (node.querySelector && node.querySelector("ol") !== null);
 }
 
-// Pour chaque élément de la section : "main" (titres + définitions) ou "extra" (étymologie, traductions, tableaux…)
-function classifyNodes(nodes) {
+// For each element of the section: "main" (headings + definitions) or "extra" (etymology, translations, tables...)
+function classifyNodes(nodes, preferredPos) {
 	const kinds = nodes.map(() => "extra");
+	const tracker = makePosTracker();
+	const posAt = nodes.map((n) => tracker(n));
 
 	function markRun(start, end) {
-		// Section « Synonymes » : titre + liste, utiles pour comprendre un mot
+		// "Synonyms" section: heading + list, useful to understand a word
 		if (headingLevel(nodes[start]) >= 3 && SYNONYM_RE.test(headingTitle(nodes[start]))) {
 			kinds[start] = "main";
 			for (let i = start + 1; i < end; i++) kinds[i] = "syn";
@@ -264,7 +334,7 @@ function classifyNodes(nodes) {
 				kinds[i] = "main";
 				seenList = true;
 			} else if (n.tagName === "P" && !seenList) {
-				kinds[i] = "main"; // la ligne de présentation du mot (genre, prononciation…)
+				kinds[i] = "main"; // the word's headline (gender, pronunciation...)
 			}
 		}
 	}
@@ -279,6 +349,16 @@ function classifyNodes(nodes) {
 	nodes.forEach((n, i) => {
 		if (headingLevel(n) === 2) kinds[i] = "main";
 	});
+
+	// If the context says "noun" or "verb", set aside (under "Show more") the senses of the other part of speech
+	if (preferredPos && nodes.some((n, i) => kinds[i] !== "extra" && posAt[i] === preferredPos)) {
+		nodes.forEach((n, i) => {
+			if (posAt[i] && posAt[i] !== preferredPos && headingLevel(n) !== 2 && kinds[i] !== "extra") {
+				kinds[i] = "extra";
+				kinds.posFiltered = true;
+			}
+		});
+	}
 	return kinds;
 }
 
@@ -297,14 +377,27 @@ function renderView() {
 	if (view.from) addBanner(`${msg("popup_redirected_from")} « ${view.from} »`);
 	if (view.parts) addBanner(`${msg("popup_several_bases")} « ${view.keyword} »`);
 
-	const blocks = view.parts || [view];
+	let blocks = view.parts ? view.parts.slice() : [view];
 	let hasMore = false;
 
-	blocks.forEach((block) => {
+	// Several base words: the one matching the context comes first, the others are folded away
+	const hideOtherParts = Boolean(view.parts && currentPos && blocks.some((b) => b.pos === currentPos));
+	if (hideOtherParts) {
+		blocks = blocks.filter((b) => b.pos === currentPos).concat(blocks.filter((b) => b.pos !== currentPos));
+		hasMore = true;
+	}
+	const kindsList = blocks.map((b) => classifyNodes(b.sections[b.idx].nodes, currentPos));
+
+	if (IS_EMBEDDED && !expanded && currentPos && (hideOtherParts || kindsList.some((k) => k.posFiltered))) {
+		addBanner(`${msg("popup_context_guess")} ${msg(currentPos === "verb" ? "popup_pos_verb" : "popup_pos_noun")}`);
+	}
+
+	blocks.forEach((block, blockIndex) => {
 		let container = result;
 		if (view.parts) {
 			container = document.createElement("div");
 			container.className = "qd-part";
+			if (hideOtherParts && block.pos !== currentPos) container.classList.add("qd-extra");
 			const title = document.createElement("div");
 			title.className = "qd-partitle";
 			title.textContent = block.keyword;
@@ -312,7 +405,7 @@ function renderView() {
 			result.appendChild(container);
 		}
 
-		// Onglets des autres langues du mot (désactivés par défaut)
+		// Tabs for the other languages of the word (off by default)
 		if (!view.parts && settings.showLangTabs && block.sections.length > 1) {
 			const tabs = document.createElement("div");
 			tabs.className = "qd-tabs";
@@ -332,7 +425,7 @@ function renderView() {
 		}
 
 		const section = block.sections[block.idx];
-		const kinds = classifyNodes(section.nodes);
+		const kinds = kindsList[blockIndex];
 		if (kinds.indexOf("extra") !== -1) hasMore = true;
 		section.nodes.forEach((node, i) => {
 			node.classList.toggle("qd-extra", kinds[i] === "extra");
@@ -363,7 +456,7 @@ function renderView() {
 		result.appendChild(bar);
 	}
 
-	// Liens externes dans un nouvel onglet
+	// External links open in a new tab
 	result.querySelectorAll("a[href]").forEach((a) => {
 		if (a.hostname !== location.hostname) {
 			a.target = "_blank";
@@ -395,8 +488,9 @@ function jumpToAnchor(id) {
 	if (el) el.scrollIntoView();
 }
 
-async function applyResult(keyword, language, lower = false, jumpTo = null) {
+async function applyResult(keyword, language, lower = false, jumpTo = null, before = "") {
 	keyword = String(keyword).replace(/_/g, " ").trim();
+	currentPos = settings.useContext ? guessPos(before, wordLangHint) : null;
 	$("inputframe").value = keyword;
 
 	const result = $("result");
@@ -412,10 +506,10 @@ async function applyResult(keyword, language, lower = false, jumpTo = null) {
 		try {
 			response = { type: "wiktionary", entry: await loadWithForms(keyword, language, lower, wordLangHint) };
 		} catch (error) {
-			// Pas dans Wiktionary : on tente une traduction automatique
+			// Not in Wiktionary: fall back to machine translation
 			response = { type: "gtranslate", text: await googleTranslate(keyword, language) };
 		}
-		if (token !== searchToken) return; // une recherche plus récente a pris le relais
+		if (token !== searchToken) return; // a more recent search has taken over
 
 		if (response.type === "wiktionary") {
 			view = response.entry;
@@ -443,7 +537,7 @@ async function applyResult(keyword, language, lower = false, jumpTo = null) {
 	}
 }
 
-/* ---------- Ouvrir la version complète (panneau latéral ou onglet) ---------- */
+/* ---------- Open the full entry (sidebar or tab) ---------- */
 
 async function openFull(mode) {
 	const text = view ? (view.from || view.keyword) : $("inputframe").value;
@@ -451,17 +545,18 @@ async function openFull(mode) {
 
 	if (mode === "sidebar" && browser.sidebarAction) {
 		try {
-			// open() doit être appelé directement depuis le clic : on ne l'attend pas avant d'enregistrer la demande
+			// open() must be called straight from the click: do not await anything before it, store the request afterwards
 			const opening = browser.sidebarAction.open();
-			await browser.storage.local.set({ pendingQuery: { text, lang, hint: wordLangHint, t: Date.now() } });
+			await browser.storage.local.set({ pendingQuery: { text, lang, hint: wordLangHint, before: contextBefore, t: Date.now() } });
 			await opening;
 			return;
 		} catch (error) {
-			// on retombe sur l'onglet
+			// fall back to a tab
 		}
 	}
 	const url = browser.runtime.getURL("/main.html")
-		+ `#input=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}` + (wordLangHint ? `&hint=${wordLangHint}` : "");
+		+ `#input=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}` + (wordLangHint ? `&hint=${wordLangHint}` : "")
+		+ (contextBefore ? `&before=${encodeURIComponent(contextBefore)}` : "");
 	browser.tabs.create({ url });
 }
 
@@ -470,10 +565,11 @@ function runPending(pending) {
 	lastPendingTime = pending.t;
 	if (pending.lang) setCurrentLanguage(pending.lang);
 	wordLangHint = pending.hint || "";
-	applyResult(pending.text, getCurrentLanguage(), true);
+	contextBefore = pending.before || "";
+	applyResult(pending.text, getCurrentLanguage(), true, null, pending.before || "");
 }
 
-/* ---------- Langues ---------- */
+/* ---------- Languages ---------- */
 
 function getCurrentLanguage() {
 	return sessionStorage.getItem("currentLanguage");
@@ -493,10 +589,10 @@ async function submitHandle(event) {
 
 async function applySavedData() {
 	const savedData = await getSavedData();
-	settings = { moreAction: savedData.moreAction, followForms: savedData.followForms, showLangTabs: savedData.showLangTabs };
+	settings = { moreAction: savedData.moreAction, followForms: savedData.followForms, showLangTabs: savedData.showLangTabs, useContext: savedData.useContext };
 	langs = { prim: savedData.primLang, seco: savedData.secoLang };
 
-	// Échelle de l'interface
+	// Interface scale
 	document.documentElement.style.fontSize = savedData.appearanceScale + "%";
 
 	const primLangButton = $("primlang");
@@ -519,12 +615,12 @@ async function applySavedData() {
 	});
 }
 
-/* ---------- Taille de la petite fenêtre ---------- */
+/* ---------- Size of the small popup ---------- */
 
 function setupEmbedded() {
 	document.body.classList.add("qd-embedded");
 
-	// On indique à la page la hauteur dont le contenu a besoin
+	// Tell the host page how much height the content needs
 	let pending = false;
 	const post = () => {
 		pending = false;
@@ -539,9 +635,14 @@ function setupEmbedded() {
 	new ResizeObserver(schedule).observe($("result"));
 	new ResizeObserver(schedule).observe($("header"));
 
-	document.addEventListener("keydown", (event) => {
+	// Esc closes the popup (the host page cannot see keys typed while this frame has focus)
+	window.addEventListener("keydown", (event) => {
 		if (event.key === "Escape") window.parent.postMessage({ type: "qd_close" }, "*");
-	});
+	}, true);
+
+	// Take keyboard focus explicitly: "autofocus" is not reliable inside an iframe
+	window.focus();
+	$("inputframe").focus({ preventScroll: true });
 }
 
 function parseHash() {
@@ -558,7 +659,7 @@ async function init() {
 
 	$("searchform").addEventListener("submit", submitHandle);
 
-	// Suggestions pendant la frappe
+	// Suggestions while typing
 	$("inputframe").addEventListener("keyup", async function (event) {
 		if (!$("suggestions")) {
 			const sugDataList = document.createElement("datalist");
@@ -568,7 +669,7 @@ async function init() {
 		const code = event.keyCode;
 
 		if (event.keyCode == 13 || code < 48 || code > 90) {
-			// Entrée ou touche qui n'est ni une lettre ni un chiffre
+			// Enter, or a key that is neither a letter nor a digit
 			$("sugwarp").removeChild($("suggestions"));
 		} else {
 			const suggestionsElement = $("suggestions");
@@ -586,7 +687,7 @@ async function init() {
 		}
 	});
 
-	// Clic sur un lien du résultat : on cherche sans recharger la page
+	// Click on a link in the result: search without reloading the page
 	$("result").addEventListener("click", function (event) {
 		const a = event.target.closest("a");
 		if (!a || a.hostname !== location.hostname) return;
@@ -618,18 +719,19 @@ async function init() {
 	}
 
 	if (isSidebar) {
-		// Recherche demandée depuis la page (bouton rapide, raccourci, menu)
+		// Search requested from the page (quick button, hotkey, context menu)
 		browser.runtime.onMessage.addListener(function (request) {
 			if (!request || request.type !== "search_for_meaning") return;
 			return browser.windows.getCurrent().then(function (currentWindow) {
 				if (!currentWindow.focused) return false;
 				wordLangHint = request.hint || "";
-				applyResult(request.text, getCurrentLanguage(), true);
+				contextBefore = request.before || "";
+				applyResult(request.text, getCurrentLanguage(), true, null, contextBefore);
 				return true;
 			});
 		});
 
-		// Recherche demandée depuis la petite fenêtre (« Voir plus » → panneau latéral)
+		// Search requested from the small popup ("Show more" → sidebar)
 		browser.storage.onChanged.addListener(function (changes, area) {
 			if (area !== "local" || !changes.pendingQuery || !changes.pendingQuery.newValue) return;
 			browser.storage.local.remove("pendingQuery");
@@ -642,11 +744,12 @@ async function init() {
 		}
 	}
 
-	// Recherche passée dans l'adresse (#input=mot&lang=fr&hint=en)
+	// Search passed in the address (#input=word&lang=fr&hint=en)
 	const params = parseHash();
 	if (params.hint) wordLangHint = params.hint;
+	if (params.before) contextBefore = params.before;
 	if (params.lang) setCurrentLanguage(params.lang);
-	if (params.input) applyResult(params.input, getCurrentLanguage(), true);
+	if (params.input) applyResult(params.input, getCurrentLanguage(), true, null, contextBefore);
 }
 
 document.addEventListener("DOMContentLoaded", function () {

@@ -28,4 +28,6 @@ window.addEventListener("load", function () {
 	set("moreActionTab", "textContent", "config_more_tab");
 	set("followFormsDesc", "textContent", "config_follow_forms");
 	set("showLangTabsDesc", "textContent", "config_show_lang_tabs");
+	set("useContextDesc", "textContent", "config_use_context");
+	set("dblClickDesc", "textContent", "config_dblclick");
 });

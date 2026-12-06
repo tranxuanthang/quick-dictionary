@@ -195,9 +195,9 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 	opacity: 1;
 }
 
-/* ---------- Vue compacte, bannière, onglets de langue ---------- */
+/* ---------- Compact view, banner, language tabs ---------- */
 
-/* Dans la petite fenêtre : on ne montre d'abord que les définitions */
+/* In the small popup: show only the definitions at first */
 .qd-compact .qd-extra {
 	display: none;
 }
@@ -239,13 +239,13 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 	white-space: pre-line;
 }
 
-/* Les onglets indiquent déjà la langue : on masque le grand titre en vue compacte */
+/* The tabs already show the language: hide the big heading in the compact view */
 .qd-compact .qd-tabs ~ h2,
 .qd-compact .qd-tabs ~ .mw-heading2 {
 	display: none;
 }
 
-/* ---------- Synonymes (affichés en ligne dans la vue compacte) ---------- */
+/* ---------- Synonyms (shown inline in the compact view) ---------- */
 .qd-compact ul.qd-syn,
 .qd-compact .qd-syn ul {
 	display: flex;
@@ -260,7 +260,7 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 	display: none;
 }
 
-/* ---------- Plusieurs mots de base (ex. « actions » = action + acter) ---------- */
+/* ---------- Several base words (e.g. "actions" = action + acter) ---------- */
 .qd-part + .qd-part {
 	margin-top: 1rem;
 	padding-top: 0.6rem;
@@ -276,4 +276,9 @@ button.red:not([disabled]):active, input[type="submit"].red:not([disabled]):acti
 .qd-part h2,
 .qd-part .mw-heading2 {
 	display: none;
+}
+
+/* "Based on the context" banner: kept discreet */
+.qd-banner + .qd-banner {
+	margin-top: -0.4rem;
 }

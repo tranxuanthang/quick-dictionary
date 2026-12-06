@@ -2,6 +2,14 @@ browser.browserAction.onClicked.addListener(function() {
 	browser.sidebarAction.open();
 });
 
+// On first install only: open the options page so the user can check the languages
+// (they are pre-filled from the browser language). Nothing is opened on updates.
+browser.runtime.onInstalled.addListener(async function (details) {
+	if (details.reason !== "install") return;
+	await browser.storage.local.set({ welcome: true });
+	browser.runtime.openOptionsPage();
+});
+
 browser.menus.create({
 	id: "context_find_meaning",
 	title: chrome.i18n.getMessage("translate")+" %s",

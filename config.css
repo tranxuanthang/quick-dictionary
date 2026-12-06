@@ -67,3 +67,12 @@ select {
 	min-width: 20rem;
 	font-size: 1.4rem;
 }
+
+.welcome {
+	margin: 0 0 1.6rem;
+	padding: 1rem 1.4rem;
+	border-radius: 0.6rem;
+	background: #eef4ff;
+	color: #1d4ed8;
+	font-size: 1.4rem;
+}
